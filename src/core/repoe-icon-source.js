@@ -2,7 +2,10 @@
   // and no bot challenge, unlike the wikis. Look icons up there first and leave the wiki
   // for what RePoE does not know.
   const REPOE_BASE = "https://repoe-fork.github.io/poe2/";
-  const REPOE_FILES = ["uniques.min.json", "skill_gems.min.json"];
+  const REPOE_FILES = ["uniques.min.json", "skill_gems.min.json", "base_items.min.json"];
+  // Runes, idols and soul cores. Other base types are left out so generic titles
+  // ("Spear", "Charms") do not pick up an arbitrary base item icon.
+  const REPOE_BASE_ITEM_CLASSES = new Set(["SoulCore"]);
 
   let repoeIndexRequest = null;
 
@@ -19,8 +22,8 @@
     }
 
     for (const job of jobs) {
-      const art = index.get(repoeNameKey(job.title));
-      if (art) found.set(job.key, { url: repoeArtUrl(art), source: "repoe" });
+      const key = repoeLookupKeys(job.title).find((candidate) => index.has(candidate));
+      if (key) found.set(job.key, { url: repoeArtUrl(index.get(key)), source: "repoe" });
     }
     return found;
   }
@@ -36,7 +39,7 @@
   }
 
   async function buildRepoeIndex() {
-    const [uniques, gems] = await Promise.all(REPOE_FILES.map(fetchRepoeJson));
+    const [uniques, gems, baseItems] = await Promise.all(REPOE_FILES.map(fetchRepoeJson));
     const index = new Map();
 
     Object.values(gems || {}).forEach((gem) => {
@@ -44,6 +47,10 @@
     });
     Object.values(uniques || {}).forEach((unique) => {
       addRepoeEntry(index, unique?.name, unique?.visual_identity?.dds_file);
+    });
+    Object.values(baseItems || {}).forEach((item) => {
+      if (!REPOE_BASE_ITEM_CLASSES.has(item?.item_class) || item.release_state === "unreleased") return;
+      addRepoeEntry(index, item.name, item.visual_identity?.dds_file);
     });
 
     return index;
@@ -67,6 +74,19 @@
       .replace(/\s+support$/, "")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  // The notes name socketables loosely: "Body Runes", "The Rune of Acrobatics",
+  // "The Legacy of Bristleboar Rune", "The Thrud's Might rune".
+  function repoeLookupKeys(title) {
+    const base = repoeNameKey(title);
+    const keys = [];
+    [base, base.replace(/^the /, "")].forEach((name) => {
+      keys.push(name);
+      if (/ runes$/.test(name)) keys.push(name.replace(/ runes$/, " rune"));
+      if (/ runes?$/.test(name)) keys.push(name.replace(/ runes?$/, ""));
+    });
+    return Array.from(new Set(keys));
   }
 
   function repoeArtUrl(art) {
