@@ -20,10 +20,11 @@
 
       const lastAttempt = attempt === CONFIG.network.retries;
 
+      // A bot challenge does not clear by waiting a minute: give up on the wiki at once so
+      // the remaining lookups settle quickly instead of stalling the icon counter.
       if (isBlockedResponse(response)) {
         startWikiCooldown(CONFIG.network.challengeCooldownMs, "challenge");
-        if (lastAttempt) throw wikiRequestError(response);
-        continue;
+        throw wikiRequestError(response);
       }
 
       if (lastAttempt || !isRetryableWikiResponse(response)) {
@@ -46,7 +47,7 @@
     const remaining = (state.wikiCooldownUntil || 0) - Date.now();
     if (remaining <= 0) return;
 
-    if (state.wikiCooldownWaits >= CONFIG.network.maxCooldownWaits) {
+    if (state.wikiCooldownReason === "challenge" || state.wikiCooldownWaits >= CONFIG.network.maxCooldownWaits) {
       throw wikiCooldownError(remaining);
     }
 
