@@ -39,6 +39,8 @@ It still declares access to `poewiki.net` and `poe2wiki.net` for info lookup and
 
 Additionally, `cdn.poedb.tw` and `cdn.poe2db.tw` are used for fast icon lookup.
 
+For PoE2 patch notes, gem and unique icons are first looked up on [RePoE](https://repoe-fork.github.io/poe2/) (`repoe-fork.github.io`), which needs no host permission.
+
 
 ## How to use?
 
