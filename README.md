@@ -32,6 +32,7 @@ https://de.pathofexile.com/forum/*
 https://fr.pathofexile.com/forum/*
 https://es.pathofexile.com/forum/*
 https://jp.pathofexile.com/forum/*
+https://pathofexile2.com/community/post/*
 ```
 
 It still declares access to `poewiki.net` and `poe2wiki.net` for info lookup and assets.
