@@ -103,12 +103,24 @@
       }
 
       if (token.type === "heading" || token.type === "strong") {
-        currentGroup = addGroup(currentSection, token.text, token.image);
+        const unique = token.type === "strong" ? token.text.match(UNIQUE_ITEM_LEAD)?.[1] : "";
+        const uniqueTitle = unique ? validEntityTitle(unique) : "";
+        currentGroup = addGroup(currentSection, uniqueTitle || token.text, token.image);
+        if (uniqueTitle) {
+          currentGroup.wikiTitle = uniqueTitle;
+          currentGroup.iconKind = "item";
+          currentGroup.entity = true;
+        }
         continue;
       }
 
       // Normal patch lines become either one general group or entity-specific cards.
       if (token.type === "li" || token.type === "text") {
+        if (token.nested && currentGroup?.entity) {
+          currentGroup.items.push(changeItem(formatChange(token.text, currentGroup.title), token));
+          continue;
+        }
+
         const ascendancyClass = isAscendancySection(currentSection.title)
           ? validAscendancyClassTitle(token.text)
           : "";
@@ -324,7 +336,9 @@
     }
 
     const patterns = [
-      /^New Unique item:\s*(.+)$/i,
+      // "New/Reworked/Rebalanced Unique item: X.", also quoted inside a bug fix line:
+      // Added missing "Reworked Unique item: Candlemaker."
+      /^(?:Added missing\s+)?["“]?(?:New|Reworked|Rebalanced) Unique item:\s*(.+?)["”]?$/i,
       /^Added (?:the )?(?:new )?(.+?) (?:Skill|Support Gem|Support Gems|Strength Support Gems)\b/i,
       /^The (.+?) Unique\b/i,
       /^The (.+?) Skill Gem\b/i,
@@ -356,7 +370,8 @@
     if (!title || title.length > 64) return "";
     if (title.split(/\s+/).length > 8) return "";
     if (/^(the wording|the following|there(?:\b| (?:are|is))|some\b|by |when |while |if |you\b|npcs?\b|a new|an? existing|existing|this|these|all|skills?)\b/i.test(title)) return "";
-    if (/\b(?:is|can|will|that|found)$/i.test(title)) return "";
+    // Sentence fragments end in a lowercase verb; names may not ("Hinekora's Will").
+    if (/\b(?:is|can|will|that|found)$/.test(title)) return "";
     return title;
   }
 

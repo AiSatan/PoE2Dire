@@ -6,6 +6,9 @@
     "table.forumPostListTable td[colspan] > .content",
     "table.forumPostListTable td.content-container > .content",
     ".forum-table-container .content",
+    // pathofexile2.com/community/post/* (Vue app, post body rendered client-side)
+    ".patch-notes > .patch-notes__content",
+    ".post .user-content",
   ];
 
   const FORUM_ORIGINS = new Set([
@@ -19,9 +22,17 @@
     "https://jp.pathofexile.com",
   ]);
 
+  // "New/Reworked/Rebalanced Unique item: X." as pathofexile2.com writes it.
+  const UNIQUE_ITEM_LEAD = /^["\u201c]?(?:New|Reworked|Rebalanced) Unique item:\s*(.+?)["\u201d]?$/i;
+
+  const COMMUNITY_ORIGINS = new Set([
+    "https://pathofexile2.com",
+  ]);
+
   function isAllowedForumUrl(url) {
     try {
       const parsed = new URL(url);
+      if (COMMUNITY_ORIGINS.has(parsed.origin)) return parsed.pathname.startsWith("/community/post/");
       return FORUM_ORIGINS.has(parsed.origin) && parsed.pathname.startsWith("/forum/");
     } catch (error) {
       return false;
@@ -71,6 +82,19 @@
       }
 
       if (node.matches("li")) {
+        // pathofexile2.com nests each unique's changes under its name:
+        // <li><p>Reworked Unique item: X.</p><ul><li>change</li>…</ul></li>
+        // Emit the name as a heading and each change as its own line.
+        const lead = uniqueItemLead(node);
+        if (lead) {
+          pushToken("strong", lead, node);
+          const start = tokens.length;
+          node.querySelectorAll(":scope > ul > li, :scope > ol > li").forEach(walk);
+          // These lines belong to the unique even when they name another entity
+          // ("The Pinnacle of Power skill now…" under Adonia's Ego).
+          tokens.slice(start).forEach((token) => { token.nested = true; });
+          return;
+        }
         pushToken("li", textOf(node), node);
         return;
       }
@@ -122,6 +146,15 @@
           links: href ? [{ text: line, href }] : [],
         }));
     }
+  }
+
+  function uniqueItemLead(li) {
+    if (!li.querySelector(":scope > ul, :scope > ol")) return "";
+    const lead = cleanText(Array.from(li.childNodes)
+      .filter((child) => !(child.nodeType === Node.ELEMENT_NODE && child.matches("ul,ol")))
+      .map((child) => child.textContent)
+      .join(" "));
+    return UNIQUE_ITEM_LEAD.test(lead) ? lead : "";
   }
 
   function isTocList(node) {

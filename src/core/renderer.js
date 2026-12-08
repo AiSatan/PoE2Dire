@@ -395,33 +395,29 @@
     pill.textContent = status.text;
   }
 
+  // Progress always wins over wiki trouble: icons also come from caches, poe2db and RePoE,
+  // so a blocked wiki only means fewer icons, not a broken page. The end-of-run summary is
+  // hidden again by finishWikiStatus.
   function wikiStatusContent() {
-    if (state.wikiChallenged) {
-      return {
-        text: "Wiki is blocking requests, try again later.",
-        modifier: "pdp-wiki-status-error",
-      };
-    }
-
-    if (state.retryWaitMs > 1500) {
-      return {
-        text: `Wiki is busy, retrying in ${Math.ceil(state.retryWaitMs / 1000)}s…`,
-        modifier: "pdp-wiki-status-wait",
-      };
-    }
-
     const status = state.iconStatus;
     if (!status) return null;
 
     if (!status.done) {
-      return { text: `Loading wiki icons… ${status.settled}/${status.total}`, modifier: "" };
+      if (state.retryWaitMs > 1500) {
+        return {
+          text: `Loading icons… ${status.settled}/${status.total} (wiki busy, retrying in ${Math.ceil(state.retryWaitMs / 1000)}s)`,
+          modifier: "pdp-wiki-status-wait",
+        };
+      }
+      return { text: `Loading icons… ${status.settled}/${status.total}`, modifier: "" };
     }
 
     if (status.failed) {
-      const noun = status.failed === 1 ? "icon" : "icons";
+      const loaded = status.total - status.failed;
+      const reason = state.wikiChallenged ? "wiki unavailable" : "will retry next visit";
       return {
-        text: `Couldn't load ${status.failed} ${noun} from the wiki, will retry next visit.`,
-        modifier: "pdp-wiki-status-error",
+        text: `Loaded ${loaded}/${status.total} icons (${reason}).`,
+        modifier: "pdp-wiki-status-wait",
       };
     }
 

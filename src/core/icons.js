@@ -41,6 +41,22 @@
     updateIconStatus();
     notifyIconUpdate(onUpdate, patch);
 
+    // Also retry cached misses: an icon the wiki lacked may well be on RePoE.
+    if (prefersPoe2Wiki(patch)) {
+      const repoe = await queryRepoeIcons(jobs.filter((job) => !resolved.has(job.key)));
+      repoe.forEach((image, key) => {
+        knownMissing.delete(key);
+        resolved.set(key, image);
+        const job = jobs.find((candidate) => candidate.key === key);
+        writeStoredIconResult(store, storeKeys.get(key), job, image);
+      });
+      if (repoe.size) {
+        applyResolvedIconResults(groups, repoe);
+        updateIconStatus();
+        notifyIconUpdate(onUpdate, patch);
+      }
+    }
+
     for (let endpointIndex = 0; endpointIndex < endpoints.length; endpointIndex += 1) {
       const endpoint = endpoints[endpointIndex];
       const isLastEndpoint = endpointIndex === endpoints.length - 1;
@@ -156,6 +172,7 @@
   }
 
   function prefersPoe2Wiki(patch) {
+    if (typeof location !== "undefined" && location.hostname === "pathofexile2.com") return true;
     if (POE2_TITLE_PATTERN.test(patch.title)) return true;
     if (POE1_TITLE_PATTERN.test(patch.title)) return false;
     return POE2_VERSION_PATTERN.test(patch.version);
