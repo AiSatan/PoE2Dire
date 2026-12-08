@@ -154,6 +154,8 @@
       .replace(/\s+(?:Skill|Skill Gem|Skill Gems|Support Gem|Support Gems|Notable Passive Skill|Keystone Passive Skill|Notable Passive|Keystone Passive)$/i, "")
       .replace(/\s*\(.*?\)\s*/g, "")
       .replace(/\s+are$/i, "")
+      // pathofexile2.com lists entries as sentences: "New Unique item: Abyssus."
+      .replace(/\.+$/, "")
       .trim();
   }
 
