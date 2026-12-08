@@ -156,6 +156,7 @@ function userscriptHeader() {
     "// @match       https://fr.pathofexile.com/forum/*",
     "// @match       https://es.pathofexile.com/forum/*",
     "// @match       https://jp.pathofexile.com/forum/*",
+    "// @match       https://pathofexile2.com/*",
     "// @run-at      document-idle",
     "// @grant       GM_xmlhttpRequest",
     "// @grant       GM_registerMenuCommand",

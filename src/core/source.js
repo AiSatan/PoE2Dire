@@ -6,6 +6,9 @@
     "table.forumPostListTable td[colspan] > .content",
     "table.forumPostListTable td.content-container > .content",
     ".forum-table-container .content",
+    // pathofexile2.com/community/post/* (Vue app, post body rendered client-side)
+    ".patch-notes > .patch-notes__content",
+    ".post .user-content",
   ];
 
   const FORUM_ORIGINS = new Set([
@@ -19,9 +22,14 @@
     "https://jp.pathofexile.com",
   ]);
 
+  const COMMUNITY_ORIGINS = new Set([
+    "https://pathofexile2.com",
+  ]);
+
   function isAllowedForumUrl(url) {
     try {
       const parsed = new URL(url);
+      if (COMMUNITY_ORIGINS.has(parsed.origin)) return parsed.pathname.startsWith("/community/post/");
       return FORUM_ORIGINS.has(parsed.origin) && parsed.pathname.startsWith("/forum/");
     } catch (error) {
       return false;

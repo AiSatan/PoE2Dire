@@ -156,6 +156,7 @@
   }
 
   function prefersPoe2Wiki(patch) {
+    if (typeof location !== "undefined" && location.hostname === "pathofexile2.com") return true;
     if (POE2_TITLE_PATTERN.test(patch.title)) return true;
     if (POE1_TITLE_PATTERN.test(patch.title)) return false;
     return POE2_VERSION_PATTERN.test(patch.version);
