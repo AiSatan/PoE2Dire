@@ -35,6 +35,7 @@ const CORE_FRAGMENTS = [
   "icon-names.js",
   "wiki-icon-source.js",
   "entity-details.js",
+  "repoe-icon-source.js",
   "icons.js",
   "renderer.js",
   "tooltip.js",
