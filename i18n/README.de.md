@@ -37,6 +37,7 @@ https://de.pathofexile.com/forum/*
 https://fr.pathofexile.com/forum/*
 https://es.pathofexile.com/forum/*
 https://jp.pathofexile.com/forum/*
+https://pathofexile2.com/community/post/*
 ```
 
 Zusätzlich fordert sie Zugriff auf `poewiki.net` und `poe2wiki.net` für Beschreibungen und Bilder an.

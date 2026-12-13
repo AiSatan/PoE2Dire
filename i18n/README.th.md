@@ -37,6 +37,7 @@ https://de.pathofexile.com/forum/*
 https://fr.pathofexile.com/forum/*
 https://es.pathofexile.com/forum/*
 https://jp.pathofexile.com/forum/*
+https://pathofexile2.com/community/post/*
 ```
 
 นอกจากนี้ยังขอสิทธิ์เข้าถึง `poewiki.net` และ `poe2wiki.net` เพื่อดึงคำอธิบายและรูปภาพ

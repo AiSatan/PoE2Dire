@@ -6,12 +6,44 @@
   api.action.onClicked.addListener(async (tab) => {
     if (!tab?.id) return;
 
+    // Firefox treats MV3 host_permissions as optional and grants none at install, so the
+    // content script never loads. Ask on click: permissions.request must be the first await
+    // to keep the user gesture, and resolves at once without a prompt when already granted.
+    const granted = await requestHostPermissions();
+
     try {
       await api.tabs.sendMessage(tab.id, { type: "poe2dire:toggle" });
     } catch (error) {
-      // poe forum only, the rest ignore
+      // No content script in this tab: either not a patch notes site, or permission was
+      // just granted and the script only loads on the next page load.
+      if (granted.justGranted && isSupportedPageUrl(tab.url)) api.tabs.reload(tab.id);
     }
   });
+
+  async function requestHostPermissions() {
+    const origins = api.runtime.getManifest().host_permissions || [];
+    if (!api.permissions?.request || !origins.length) return { justGranted: false };
+
+    const request = api.permissions.request({ origins });
+    try {
+      const had = await api.permissions.contains({ origins });
+      const ok = await request;
+      return { justGranted: ok && !had };
+    } catch (error) {
+      return { justGranted: false };
+    }
+  }
+
+  function isSupportedPageUrl(url) {
+    try {
+      const parsed = new URL(url || "");
+      if (parsed.origin === "https://pathofexile2.com") return parsed.pathname.startsWith("/community/post/");
+      return /^https:\/\/(www|br|ru|th|de|fr|es|jp)\.pathofexile\.com$/.test(parsed.origin) &&
+        parsed.pathname.startsWith("/forum/");
+    } catch (error) {
+      return false;
+    }
+  }
 
   api.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message?.type === "poe2dire:fetch-json") {
