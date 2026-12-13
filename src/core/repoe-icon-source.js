@@ -6,31 +6,38 @@
   // Runes, idols and soul cores. Other base types are left out so generic titles
   // ("Spear", "Charms") do not pick up an arbitrary base item icon.
   const REPOE_BASE_ITEM_CLASSES = new Set(["SoulCore"]);
+  const REPOE_GEM_KINDS = new Set(["skill", "support"]);
+  const REPOE_ITEM_KINDS = new Set(["item"]);
 
   let repoeIndexRequest = null;
 
-  async function queryRepoeIcons(jobs) {
+  async function queryRepoeIcons(jobs, store) {
     const found = new Map();
-    if (!jobs.length) return found;
+    const eligibleJobs = jobs.filter((job) => REPOE_GEM_KINDS.has(job.kind) || REPOE_ITEM_KINDS.has(job.kind));
+    if (!eligibleJobs.length) return found;
 
     let index;
     try {
-      index = await loadRepoeIndex();
+      index = await loadRepoeIndex(store);
     } catch (error) {
       console.warn("[PoE2Dire] RePoE icon index failed:", error);
       return found;
     }
 
-    for (const job of jobs) {
-      const key = repoeLookupKeys(job.title).find((candidate) => index.has(candidate));
-      if (key) found.set(job.key, { url: repoeArtUrl(index.get(key)), source: "repoe" });
+    for (const job of eligibleJobs) {
+      const bucket = REPOE_GEM_KINDS.has(job.kind) ? index.gems : index.items;
+      const candidates = REPOE_GEM_KINDS.has(job.kind)
+        ? [repoeNameKey(job.title)]
+        : repoeLookupKeys(job.title);
+      const key = candidates.find((candidate) => bucket.has(candidate));
+      if (key) found.set(job.key, { url: repoeArtUrl(bucket.get(key)), source: "repoe" });
     }
     return found;
   }
 
-  function loadRepoeIndex() {
+  function loadRepoeIndex(store) {
     if (!repoeIndexRequest) {
-      repoeIndexRequest = buildRepoeIndex().catch((error) => {
+      repoeIndexRequest = readOrBuildRepoeIndex(store).catch((error) => {
         repoeIndexRequest = null;
         throw error;
       });
@@ -38,22 +45,63 @@
     return repoeIndexRequest;
   }
 
+  async function readOrBuildRepoeIndex(store) {
+    const cacheKey = repoeIndexCacheKey();
+    const cached = await readCachedRepoeIndex(store, cacheKey);
+    if (cached) return cached;
+
+    const index = await buildRepoeIndex();
+    await writeCachedRepoeIndex(store, cacheKey, index);
+    return index;
+  }
+
+  async function readCachedRepoeIndex(store, cacheKey) {
+    if (!store?.get) return null;
+    try {
+      const entry = await store.get(cacheKey);
+      if (!entry?.gems || !entry?.items) return null;
+      return {
+        gems: new Map(Object.entries(entry.gems)),
+        items: new Map(Object.entries(entry.items)),
+      };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  async function writeCachedRepoeIndex(store, cacheKey, index) {
+    if (!store?.set) return;
+    try {
+      await store.set(cacheKey, {
+        gems: Object.fromEntries(index.gems),
+        items: Object.fromEntries(index.items),
+        cachedAt: Date.now(),
+        expiresAt: Date.now() + CONFIG.cache.missTtlMs,
+      });
+    } catch (error) {}
+  }
+
+  function repoeIndexCacheKey() {
+    return `${CONFIG.cache.namespace}:repoe-index:v1`;
+  }
+
   async function buildRepoeIndex() {
     const [uniques, gems, baseItems] = await Promise.all(REPOE_FILES.map(fetchRepoeJson));
-    const index = new Map();
+    const gemIndex = new Map();
+    const itemIndex = new Map();
 
     Object.values(gems || {}).forEach((gem) => {
-      addRepoeEntry(index, gem?.base_item?.display_name, gem?.icon_dds_file);
+      addRepoeEntry(gemIndex, gem?.base_item?.display_name, gem?.icon_dds_file);
     });
     Object.values(uniques || {}).forEach((unique) => {
-      addRepoeEntry(index, unique?.name, unique?.visual_identity?.dds_file);
+      addRepoeEntry(itemIndex, unique?.name, unique?.visual_identity?.dds_file);
     });
     Object.values(baseItems || {}).forEach((item) => {
       if (!REPOE_BASE_ITEM_CLASSES.has(item?.item_class) || item.release_state === "unreleased") return;
-      addRepoeEntry(index, item.name, item.visual_identity?.dds_file);
+      addRepoeEntry(itemIndex, item.name, item.visual_identity?.dds_file);
     });
 
-    return index;
+    return { gems: gemIndex, items: itemIndex };
   }
 
   function addRepoeEntry(index, name, art) {
@@ -62,9 +110,11 @@
   }
 
   async function fetchRepoeJson(file) {
-    const response = await fetch(`${REPOE_BASE}${file}`);
-    if (!response.ok) throw new Error(`${file} -> HTTP ${response.status}`);
-    return response.json();
+    const response = await fetchJsonResponse(`${REPOE_BASE}${file}`);
+    if (!response.ok || !response.json) {
+      throw new Error(`${file} -> HTTP ${response.status || 0}`);
+    }
+    return response.json;
   }
 
   function repoeNameKey(name) {

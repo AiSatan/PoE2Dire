@@ -163,6 +163,7 @@ function userscriptHeader() {
     "// @grant       GM_registerMenuCommand",
     "// @connect     www.poe2wiki.net",
     "// @connect     www.poewiki.net",
+    "// @connect     repoe-fork.github.io",
     "// ==/UserScript==",
     "",
   ].join("\n");

@@ -16,8 +16,12 @@
     }
 
     const endpoints = apiEndpointsForPatch(patch);
+    const useRepoe = prefersPoe2Wiki(patch);
     const store = createIconStore();
-    const storeScope = endpoints.map((endpoint) => endpoint.name).join("+");
+    const storeScope = [
+      ...endpoints.map((endpoint) => endpoint.name),
+      ...(useRepoe ? ["RePoE"] : []),
+    ].join("+");
     const storeKeys = new Map(jobs.map((job) => [
       job.key,
       iconStoreKey(storeScope, job.title, job.kind),
@@ -41,14 +45,13 @@
     updateIconStatus();
     notifyIconUpdate(onUpdate, patch);
 
-    // Also retry cached misses: an icon the wiki lacked may well be on RePoE.
-    if (prefersPoe2Wiki(patch)) {
-      const repoe = await queryRepoeIcons(jobs.filter((job) => !resolved.has(job.key)));
+    if (useRepoe) {
+      const repoeJobs = jobs.filter((job) => !resolved.has(job.key) && !knownMissing.has(job.key));
+      const repoe = await queryRepoeIcons(repoeJobs, store);
+      const jobsByKey = new Map(repoeJobs.map((job) => [job.key, job]));
       repoe.forEach((image, key) => {
-        knownMissing.delete(key);
         resolved.set(key, image);
-        const job = jobs.find((candidate) => candidate.key === key);
-        writeStoredIconResult(store, storeKeys.get(key), job, image);
+        writeStoredIconResult(store, storeKeys.get(key), jobsByKey.get(key), image);
       });
       if (repoe.size) {
         applyResolvedIconResults(groups, repoe);

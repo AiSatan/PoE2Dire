@@ -44,6 +44,8 @@ Elle demande également l'accès à `poewiki.net` et `poe2wiki.net` pour récup�
 
 De plus, `cdn.poedb.tw` et `cdn.poe2db.tw` sont utilisés pour une recherche rapide des icônes.
 
+Pour les notes de patch de PoE2, les icônes des gemmes et des objets uniques sont d'abord recherchées sur [RePoE](https://repoe-fork.github.io/poe2/) (`repoe-fork.github.io`), qui ne nécessite aucune permission d'hôte.
+
 
 ## Comment l'utiliser ?
 

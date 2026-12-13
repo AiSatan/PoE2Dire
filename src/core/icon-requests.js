@@ -205,12 +205,16 @@
     const request = userscriptXmlHttpRequest();
     if (!request || !isAllowedUserscriptJsonUrl(url)) return null;
 
+    const headers = isAllowedRepoeJsonUrl(url)
+      ? { Accept: "application/json" }
+      : { Accept: "application/json", "Api-User-Agent": CONFIG.apiUserAgent };
+
     return requestViaUserscript(
       request,
       {
         method: "GET",
         url,
-        headers: { Accept: "application/json", "Api-User-Agent": CONFIG.apiUserAgent },
+        headers,
         responseType: "text",
         timeout: CONFIG.network.userscriptTimeoutMs,
       },
@@ -257,11 +261,24 @@
   }
 
   function isAllowedUserscriptJsonUrl(url) {
+    if (isAllowedRepoeJsonUrl(url)) return true;
     try {
       const parsed = new URL(url);
       return (
         parsed.pathname === "/api.php" &&
         (parsed.hostname === "www.poe2wiki.net" || parsed.hostname === "www.poewiki.net")
+      );
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function isAllowedRepoeJsonUrl(url) {
+    try {
+      const parsed = new URL(url);
+      return (
+        parsed.origin === "https://repoe-fork.github.io" &&
+        /^\/poe2\/(?:uniques|skill_gems|base_items)\.min\.json$/.test(parsed.pathname)
       );
     } catch (error) {
       return false;

@@ -44,6 +44,8 @@ https://pathofexile2.com/community/post/*
 
 Дополнительно для быстрого получения иконок используются `cdn.poedb.tw` и `cdn.poe2db.tw`.
 
+Для патчноутов PoE2 иконки камней и уникальных предметов сначала ищутся в [RePoE](https://repoe-fork.github.io/poe2/) (`repoe-fork.github.io`), для чего не требуются права доступа к хосту.
+
 
 ## Как пользоваться?
 

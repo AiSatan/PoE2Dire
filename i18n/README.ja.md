@@ -44,6 +44,8 @@ https://pathofexile2.com/community/post/*
 
 さらに、アイコンの高速な取得のために `cdn.poedb.tw` と `cdn.poe2db.tw` を使用します。
 
+PoE2 のパッチノートでは、ジェムやユニークアイテムのアイコンはまず [RePoE](https://repoe-fork.github.io/poe2/) (`repoe-fork.github.io`) から検索されます（ホスト権限は不要です）。
+
 
 ## 使い方
 

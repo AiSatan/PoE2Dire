@@ -44,6 +44,8 @@ https://pathofexile2.com/community/post/*
 
 นอกจากนี้ยังใช้ `cdn.poedb.tw` และ `cdn.poe2db.tw` เพื่อการดึงไอคอนอย่างรวดเร็ว
 
+สำหรับแพตช์โน้ตของ PoE2 ไอคอนของเจมและไอเทมยูนิคจะถูกค้นหาจาก [RePoE](https://repoe-fork.github.io/poe2/) (`repoe-fork.github.io`) ก่อน ซึ่งไม่จำเป็นต้องขอสิทธิ์เข้าถึงโฮสต์เพิ่มเติม
+
 
 ## ใช้งานอย่างไร?
 

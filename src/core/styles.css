@@ -556,11 +556,6 @@
   color: #ecd9b0;
 }
 
-.pdp-wiki-status-error {
-  border-color: rgba(219, 80, 54, .78);
-  color: #f0b9ad;
-}
-
 .pdp-changes a {
   color: #7fb8e6;
   text-decoration: underline;
