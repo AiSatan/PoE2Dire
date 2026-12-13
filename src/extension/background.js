@@ -7,31 +7,38 @@
     if (!tab?.id) return;
 
     // Firefox treats MV3 host_permissions as optional and grants none at install, so the
-    // content script never loads. Ask on click: permissions.request must be the first await
-    // to keep the user gesture, and resolves at once without a prompt when already granted.
-    const granted = await requestHostPermissions();
+    // content script never loads. Ask on click: permissions.request must be invoked before
+    // any await to keep the user gesture, and resolves at once when already granted.
+    const perms = await requestHostPermissions();
+    if (!perms.granted) return;
 
     try {
       await api.tabs.sendMessage(tab.id, { type: "poe2dire:toggle" });
     } catch (error) {
-      // No content script in this tab: either not a patch notes site, or permission was
-      // just granted and the script only loads on the next page load.
-      if (granted.justGranted && isSupportedPageUrl(tab.url)) api.tabs.reload(tab.id);
+      // No content script in this tab: either not a patch notes site, SPA navigation from
+      // pathofexile2.com/, or permission was just granted. Re-read the tab so url is fresh,
+      // and reload supported pages so the static content script loads.
+      const currentTab = await api.tabs.get(tab.id).catch(() => tab);
+      if (isSupportedPageUrl(currentTab?.url)) api.tabs.reload(tab.id);
     }
   });
 
   async function requestHostPermissions() {
     const origins = api.runtime.getManifest().host_permissions || [];
-    if (!api.permissions?.request || !origins.length) return { justGranted: false };
+    if (!api.permissions?.request || !origins.length) return { granted: true, justGranted: false };
 
-    const request = api.permissions.request({ origins });
+    let request;
     try {
-      const had = await api.permissions.contains({ origins });
-      const ok = await request;
-      return { justGranted: ok && !had };
+      request = api.permissions.request({ origins });
     } catch (error) {
-      return { justGranted: false };
+      return { granted: false, justGranted: false };
     }
+
+    const [had, ok] = await Promise.all([
+      api.permissions.contains({ origins }).catch(() => false),
+      Promise.resolve(request).catch(() => false),
+    ]);
+    return { granted: Boolean(ok), justGranted: Boolean(ok && !had) };
   }
 
   function isSupportedPageUrl(url) {
@@ -80,20 +87,24 @@
   });
 
   async function fetchJson(url) {
-    if (!isAllowedWikiApiUrl(url)) {
+    const isWiki = isAllowedWikiApiUrl(url);
+    const isRepoe = !isWiki && isAllowedRepoeJsonUrl(url);
+    if (!isWiki && !isRepoe) {
       return {
         proxied: true,
         ok: false,
         status: 400,
         statusText: "Blocked URL",
-        error: "Only PoE wiki API requests are allowed.",
+        error: "Only PoE wiki API and RePoE JSON requests are allowed.",
       };
     }
 
-    const response = await fetch(url, {
-      credentials: "include",
-      headers: { "Api-User-Agent": "PoE2Dire (https://github.com/aisatan/PoE2Dire)" },
-    });
+    const response = isWiki
+      ? await fetch(url, {
+        credentials: "include",
+        headers: { "Api-User-Agent": "PoE2Dire (https://github.com/aisatan/PoE2Dire)" },
+      })
+      : await fetch(url);
     const contentType = response.headers.get("Content-Type") || "";
     const cfMitigated = response.headers.get("cf-mitigated") || "";
     const retryAfter = response.headers.get("Retry-After") || "";
@@ -183,6 +194,18 @@
       return (
         parsed.pathname === "/api.php" &&
         (parsed.origin === "https://www.poewiki.net" || parsed.origin === "https://www.poe2wiki.net")
+      );
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function isAllowedRepoeJsonUrl(url) {
+    try {
+      const parsed = new URL(url);
+      return (
+        parsed.origin === "https://repoe-fork.github.io" &&
+        /^\/poe2\/(?:uniques|skill_gems|base_items)\.min\.json$/.test(parsed.pathname)
       );
     } catch (error) {
       return false;

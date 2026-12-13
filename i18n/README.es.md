@@ -44,6 +44,8 @@ También solicita acceso a `poewiki.net` y `poe2wiki.net` para obtener descripci
 
 Adicionalmente, se usan `cdn.poedb.tw` y `cdn.poe2db.tw` para la búsqueda rápida de iconos.
 
+Para las notas de parche de PoE2, los iconos de gemas y objetos únicos se buscan primero en [RePoE](https://repoe-fork.github.io/poe2/) (`repoe-fork.github.io`), que no requiere permisos de host.
+
 
 ## ¿Cómo se usa?
 

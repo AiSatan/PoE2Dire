@@ -23,7 +23,7 @@
     "https://fr.pathofexile.com/forum/*",
     "https://es.pathofexile.com/forum/*",
     "https://jp.pathofexile.com/forum/*",
-    "https://pathofexile2.com/*",
+    "https://pathofexile2.com/community/post/*",
     "https://www.poewiki.net/*",
     "https://www.poe2wiki.net/*"
   ],
@@ -50,7 +50,7 @@
         "https://fr.pathofexile.com/forum/*",
         "https://es.pathofexile.com/forum/*",
         "https://jp.pathofexile.com/forum/*",
-        "https://pathofexile2.com/*"
+        "https://pathofexile2.com/community/post/*"
       ],
       "css": [
         "core/styles.css",

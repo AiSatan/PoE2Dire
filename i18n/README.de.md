@@ -44,6 +44,8 @@ Zusätzlich fordert sie Zugriff auf `poewiki.net` und `poe2wiki.net` für Beschr
 
 Außerdem werden `cdn.poedb.tw` und `cdn.poe2db.tw` für schnelle Icon-Abfragen verwendet.
 
+Für PoE2-Patchnotes werden Gem- und Unique-Icons zuerst über [RePoE](https://repoe-fork.github.io/poe2/) (`repoe-fork.github.io`) abgefragt, wofür keine Host-Berechtigung erforderlich ist.
+
 
 ## Wie benutzt man es?
 
